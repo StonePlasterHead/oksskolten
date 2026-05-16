@@ -77,13 +77,22 @@ export function useSettings() {
   const { mascot, setMascot } = useMascot()
   const { keyboardNavigation, setKeyboardNavigation } = useKeyboardNavSetting()
   const { keybindings, setKeybindings } = useKeybindingsSetting()
-  const [chatProvider, setChatProviderState] = useState<string | null>(null)
-  const [chatModel, setChatModelState] = useState<string | null>(null)
-  const [summaryProvider, setSummaryProviderState] = useState<string | null>(null)
-  const [summaryModel, setSummaryModelState] = useState<string | null>(null)
-  const [translateProvider, setTranslateProviderState] = useState<string | null>(null)
-  const [translateModel, setTranslateModelState] = useState<string | null>(null)
-  const [translateTargetLang, setTranslateTargetLangState] = useState<string | null>(null)
+  const [chatProvider, setChatProviderState] = useState<string | null>(() => localStorage.getItem('chat.provider'))
+  const [chatModel, setChatModelState] = useState<string | null>(() => localStorage.getItem('chat.model'))
+  const [summaryProvider, setSummaryProviderState] = useState<string | null>(() => localStorage.getItem('summary.provider'))
+  const [summaryModel, setSummaryModelState] = useState<string | null>(() => localStorage.getItem('summary.model'))
+  const [translateProvider, setTranslateProviderState] = useState<string | null>(() => localStorage.getItem('translate.provider'))
+  const [translateModel, setTranslateModelState] = useState<string | null>(() => localStorage.getItem('translate.model'))
+  const [translateTargetLang, setTranslateTargetLangState] = useState<string | null>(() => localStorage.getItem('translate.target_lang'))
+
+  // Persist AI settings to localStorage so they survive AnimatePresence remounts
+  useEffect(() => { if (chatProvider) localStorage.setItem('chat.provider', chatProvider) }, [chatProvider])
+  useEffect(() => { if (chatModel) localStorage.setItem('chat.model', chatModel) }, [chatModel])
+  useEffect(() => { if (summaryProvider) localStorage.setItem('summary.provider', summaryProvider) }, [summaryProvider])
+  useEffect(() => { if (summaryModel) localStorage.setItem('summary.model', summaryModel) }, [summaryModel])
+  useEffect(() => { if (translateProvider) localStorage.setItem('translate.provider', translateProvider) }, [translateProvider])
+  useEffect(() => { if (translateModel) localStorage.setItem('translate.model', translateModel) }, [translateModel])
+  useEffect(() => { if (translateTargetLang) localStorage.setItem('translate.target_lang', translateTargetLang) }, [translateTargetLang])
 
   // --- DB sync ---
   const { data: prefs } = useSWR<Prefs>(

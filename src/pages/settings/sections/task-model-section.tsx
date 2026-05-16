@@ -13,6 +13,7 @@ import {
 } from '../../../data/aiModels'
 import type { ModelGroup } from '../../../data/aiModels'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectGroup, SelectLabel, SelectItem } from '@/components/ui/select'
+import { Input } from '@/components/ui/input'
 import type { Settings } from '../../../hooks/use-settings'
 import type { TranslateFn } from '../../../lib/i18n'
 
@@ -36,13 +37,14 @@ export function TaskModelSection({ settings, t }: { settings: Settings; t: TFunc
   const anthropicKey = useSWR<{ configured: boolean }>(`/api/settings/api-keys/anthropic`, fetcher, SWR_KEY_OPTS)
   const geminiKey = useSWR<{ configured: boolean }>(`/api/settings/api-keys/gemini`, fetcher, SWR_KEY_OPTS)
   const openaiKey = useSWR<{ configured: boolean }>(`/api/settings/api-keys/openai`, fetcher, SWR_KEY_OPTS)
+  const customOpenaiKey = useSWR<{ configured: boolean }>(`/api/settings/api-keys/custom-openai`, fetcher, SWR_KEY_OPTS)
   const googleTranslateKey = useSWR<{ configured: boolean }>(`/api/settings/api-keys/google-translate`, fetcher, SWR_KEY_OPTS)
   const deeplKey = useSWR<{ configured: boolean }>(`/api/settings/api-keys/deepl`, fetcher, SWR_KEY_OPTS)
   const { data: claudeCodeStatus } = useSWR<{ loggedIn?: boolean; error?: string }>(
     '/api/chat/claude-code-status', fetcher, SWR_KEY_OPTS,
   )
 
-  const llmKeyStatuses = [anthropicKey, geminiKey, openaiKey]
+  const llmKeyStatuses = [anthropicKey, geminiKey, openaiKey, customOpenaiKey]
   const translateKeyStatuses = [googleTranslateKey, deeplKey]
 
   const claudeCodeReady = !!claudeCodeStatus?.loggedIn
@@ -57,7 +59,7 @@ export function TaskModelSection({ settings, t }: { settings: Settings; t: TFunc
     // Recompute only when any key's configured status changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
-    anthropicKey.data?.configured, geminiKey.data?.configured, openaiKey.data?.configured,
+    anthropicKey.data?.configured, geminiKey.data?.configured, openaiKey.data?.configured, customOpenaiKey.data?.configured,
     googleTranslateKey.data?.configured, deeplKey.data?.configured, claudeCodeReady,
   ])
   // Ollama/vLLM requires no API key, so the task section is always enabled when they are available.
@@ -72,8 +74,8 @@ export function TaskModelSection({ settings, t }: { settings: Settings; t: TFunc
       providerValue: settings.chatProvider || '',
       setProvider: (v) => {
         settings.setChatProvider(v)
-        // Ollama/vLLM models are dynamic; don't set a default (auto-selected by ModelSelect)
-        if (v !== 'ollama' && v !== 'vllm') settings.setChatModel(DEFAULT_MODELS[v] || DEFAULT_MODELS.anthropic)
+        // Ollama/vLLM/custom-openai models are dynamic; don't set a default (auto-selected by ModelSelect)
+        if (v !== 'ollama' && v !== 'vllm' && v !== 'custom-openai') settings.setChatModel(DEFAULT_MODELS[v] || DEFAULT_MODELS.anthropic)
         else settings.setChatModel('')
       },
       modelValue: settings.chatModel || '',
@@ -85,7 +87,7 @@ export function TaskModelSection({ settings, t }: { settings: Settings; t: TFunc
       providerValue: settings.summaryProvider || '',
       setProvider: (v) => {
         settings.setSummaryProvider(v)
-        if (v !== 'ollama' && v !== 'vllm') settings.setSummaryModel(DEFAULT_MODELS[v] || DEFAULT_MODELS.anthropic)
+        if (v !== 'ollama' && v !== 'vllm' && v !== 'custom-openai') settings.setSummaryModel(DEFAULT_MODELS[v] || DEFAULT_MODELS.anthropic)
         else settings.setSummaryModel('')
       },
       modelValue: settings.summaryModel || '',
@@ -97,7 +99,7 @@ export function TaskModelSection({ settings, t }: { settings: Settings; t: TFunc
       providerValue: settings.translateProvider || '',
       setProvider: (v) => {
         settings.setTranslateProvider(v)
-        if (v !== 'ollama' && v !== 'vllm') settings.setTranslateModel(DEFAULT_MODELS[v] || DEFAULT_MODELS.anthropic)
+        if (v !== 'ollama' && v !== 'vllm' && v !== 'custom-openai') settings.setTranslateModel(DEFAULT_MODELS[v] || DEFAULT_MODELS.anthropic)
         else settings.setTranslateModel('')
       },
       modelValue: settings.translateModel || '',
@@ -151,6 +153,7 @@ export function TaskModelSection({ settings, t }: { settings: Settings; t: TFunc
 function getModelGroups(provider: string): ModelGroup[] {
   if (provider === 'gemini') return GEMINI_MODELS
   if (provider === 'openai') return OPENAI_MODELS
+  if (provider === 'custom-openai') return [] // free-text input
   return ANTHROPIC_MODELS
 }
 
@@ -347,6 +350,18 @@ function ModelSelect({ provider, modelValue, setModel, t }: { provider: string; 
           </SelectGroup>
         </SelectContent>
       </Select>
+    )
+  }
+
+  if (provider === 'custom-openai') {
+    return (
+      <Input
+        type="text"
+        value={modelValue || ''}
+        onChange={e => setModel(e.target.value)}
+        placeholder="deepseek-chat"
+        className="py-1.5"
+      />
     )
   }
 
