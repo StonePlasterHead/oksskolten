@@ -206,6 +206,26 @@ export function getArticles(opts: {
 }
 
 export function getArticleByUrl(url: string): ArticleDetail | undefined {
+  const normalized = normalizeUrl(url)
+  const row = getDb().prepare(`
+    SELECT a.id, a.feed_id, f.name AS feed_name, f.type AS feed_type,
+           a.title, a.url, a.published_at, a.lang, a.summary, a.excerpt, a.og_image,
+           a.full_text, a.full_text_translated, a.translated_lang, a.seen_at, a.read_at, a.bookmarked_at, a.liked_at,
+           a.images_archived_at,
+           (SELECT COUNT(*) FROM article_similarities WHERE article_id = a.id) AS similar_count
+    FROM active_articles a
+    JOIN feeds f ON a.feed_id = f.id
+    WHERE a.url = ?
+  `).get(normalized) as ArticleDetail | undefined
+
+  if (row) return row
+
+  // Fallback: try the alternate protocol (http <-> https) because some feeds
+  // store http:// while the browser reconstructs https://, and vice versa.
+  const alt = normalized.startsWith('https://')
+    ? normalized.replace(/^https:\/\//, 'http://')
+    : normalized.replace(/^http:\/\//, 'https://')
+
   return getDb().prepare(`
     SELECT a.id, a.feed_id, f.name AS feed_name, f.type AS feed_type,
            a.title, a.url, a.published_at, a.lang, a.summary, a.excerpt, a.og_image,
@@ -215,7 +235,7 @@ export function getArticleByUrl(url: string): ArticleDetail | undefined {
     FROM active_articles a
     JOIN feeds f ON a.feed_id = f.id
     WHERE a.url = ?
-  `).get(normalizeUrl(url)) as ArticleDetail | undefined
+  `).get(alt) as ArticleDetail | undefined
 }
 
 export function getArticleById(id: number): ArticleDetail | undefined {

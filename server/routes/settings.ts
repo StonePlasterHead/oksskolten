@@ -52,6 +52,7 @@ const PREF_KEYS = [
   'ollama.base_url',
   'ollama.custom_headers',
   'vllm.base_url',
+  'custom_openai.base_url',
   'custom_themes',
   'retention.enabled',
   'retention.read_days',
@@ -76,16 +77,17 @@ const PREF_ALLOWED: Record<PrefKey, string[] | null> = {
   'appearance.highlight_theme': null,
   'appearance.font_family': null,
   'appearance.list_layout': ['list', 'card', 'magazine', 'compact'],
-  'chat.provider': ['anthropic', 'gemini', 'openai', 'claude-code', 'ollama', 'vllm'],
+  'chat.provider': ['anthropic', 'gemini', 'openai', 'claude-code', 'ollama', 'vllm', 'custom-openai'],
   'chat.model': getAllModelValues(),
-  'summary.provider': ['anthropic', 'gemini', 'openai', 'claude-code', 'ollama', 'vllm'],
+  'summary.provider': ['anthropic', 'gemini', 'openai', 'claude-code', 'ollama', 'vllm', 'custom-openai'],
   'summary.model': getAllModelValues(),
-  'translate.provider': ['anthropic', 'gemini', 'openai', 'claude-code', 'ollama', 'vllm', 'google-translate', 'deepl'],
+  'translate.provider': ['anthropic', 'gemini', 'openai', 'claude-code', 'ollama', 'vllm', 'custom-openai', 'google-translate', 'deepl'],
   'translate.model': getAllModelValues(),
-  'translate.target_lang': ['ja', 'en'],
+  'translate.target_lang': ['ja', 'en', 'zh'],
   'ollama.base_url': null,
   'ollama.custom_headers': null,
   'vllm.base_url': null,
+  'custom_openai.base_url': null,
   'custom_themes': null,
   'retention.enabled': ['on', 'off'],
   'retention.read_days': null,
@@ -103,8 +105,8 @@ function validateProviderModel(body: Record<string, unknown>): string | null {
     const model = body[modelKey] !== undefined ? String(body[modelKey]) : getSetting(modelKey)
     const provider = body[providerKey] !== undefined ? String(body[providerKey]) : getSetting(providerKey)
     if (!model || !provider) continue
-    // google-translate, deepl, ollama, and vllm have no static model list
-    if (provider === 'google-translate' || provider === 'deepl' || provider === 'ollama' || provider === 'vllm') continue
+    // google-translate, deepl, ollama, vllm, and custom-openai have no static model list
+    if (provider === 'google-translate' || provider === 'deepl' || provider === 'ollama' || provider === 'vllm' || provider === 'custom-openai') continue
     // claude-code uses anthropic model IDs
     const effectiveProvider = provider === 'claude-code' ? 'anthropic' : provider
     const allowedModels = getModelValues(effectiveProvider)
@@ -224,7 +226,7 @@ export async function settingsRoutes(api: FastifyInstance): Promise<void> {
           const provider = body[modelKeyPair.providerKey] !== undefined
             ? String(body[modelKeyPair.providerKey])
             : getSetting(modelKeyPair.providerKey)
-          if (provider === 'ollama' || provider === 'vllm') {
+          if (provider === 'ollama' || provider === 'vllm' || provider === 'custom-openai') {
             upsertSetting(key, value)
             updated = true
             continue
@@ -559,6 +561,7 @@ export async function settingsRoutes(api: FastifyInstance): Promise<void> {
     gemini: 'api_key.gemini',
     openai: 'api_key.openai',
     vllm: 'api_key.vllm',
+    'custom-openai': 'api_key.custom_openai',
     'google-translate': 'api_key.google_translate',
     deepl: 'api_key.deepl',
   }

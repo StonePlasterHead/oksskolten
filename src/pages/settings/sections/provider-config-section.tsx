@@ -22,6 +22,7 @@ export function ProviderConfigSection({ t, settings }: { t: TFunc; settings: Set
           <ClaudeCodeCard t={t} />
           <OllamaCard t={t} />
           <VllmCard t={t} />
+          <CustomOpenAICard t={t} />
         </div>
       </div>
       <div>
@@ -40,6 +41,7 @@ export function ProviderConfigSection({ t, settings }: { t: TFunc; settings: Set
               { value: '', label: t('settings.translateTargetLangAuto') },
               { value: 'ja', label: t('settings.languageJa') },
               { value: 'en', label: t('settings.languageEn') },
+              { value: 'zh', label: t('settings.languageZh') },
             ] as const).map(opt => (
               <button
                 key={opt.value}
@@ -595,6 +597,86 @@ function VllmCard({ t }: { t: TFunc }) {
               ? `${t('vllm.connected')} (${testResult.model_count} models)`
               : `${t('vllm.connectionFailed')}: ${testResult.error}`}
           </span>
+        )}
+      </div>
+
+      {message && (
+        <p className={`text-xs ${message.type === 'error' ? 'text-error' : 'text-accent'}`}>
+          {message.text}
+        </p>
+      )}
+    </div>
+  )
+}
+
+function CustomOpenAICard({ t }: { t: TFunc }) {
+  const { data: prefs, mutate: mutatePrefs } = useSWR<Record<string, string | null>>(
+    '/api/settings/preferences',
+    fetcher,
+    { revalidateOnFocus: false },
+  )
+
+  const savedBaseUrl = prefs?.['custom_openai.base_url'] || ''
+
+  const [baseUrlInput, setBaseUrlInput] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [message, setMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null)
+
+  const [initialized, setInitialized] = useState(false)
+  useEffect(() => {
+    if (!prefs || initialized) return
+    setBaseUrlInput(prefs['custom_openai.base_url'] || '')
+    setInitialized(true)
+  }, [prefs, initialized])
+
+  function showMessage(text: string, type: 'success' | 'error') {
+    setMessage({ text, type })
+    setTimeout(() => setMessage(null), 3000)
+  }
+
+  const handleSave = useCallback(async () => {
+    if (saving) return
+    setSaving(true)
+    try {
+      await apiPatch('/api/settings/preferences', { 'custom_openai.base_url': baseUrlInput || '' })
+      void mutatePrefs()
+      showMessage(t('customOpenai.baseUrlSaved'), 'success')
+    } catch (err: unknown) {
+      showMessage(err instanceof Error ? err.message : 'Save failed', 'error')
+    } finally {
+      setSaving(false)
+    }
+  }, [saving, baseUrlInput, mutatePrefs, t])
+
+  const hasChanges = baseUrlInput !== savedBaseUrl
+
+  return (
+    <div className="p-3 rounded-lg bg-bg-card border border-border min-h-[3rem] space-y-2">
+      <div className="flex items-center gap-2">
+        <span className={`w-2 h-2 rounded-full shrink-0 ${savedBaseUrl ? 'bg-warning' : 'bg-muted'}`} />
+        <span className="text-sm font-medium text-text select-none">{t('provider.customOpenai')}</span>
+      </div>
+
+      <FormField label={t('customOpenai.baseUrl')} hint={t('customOpenai.baseUrlDesc')} compact>
+        <Input
+          type="text"
+          value={baseUrlInput}
+          onChange={e => setBaseUrlInput(e.target.value)}
+          placeholder={t('customOpenai.baseUrlPlaceholder')}
+          className="py-1.5"
+        />
+      </FormField>
+
+      <div className="flex items-center gap-2">
+        {hasChanges && (
+          <button
+            type="button"
+            onClick={handleSave}
+            disabled={saving}
+            className="px-3 py-1.5 text-xs font-medium rounded-lg bg-accent text-accent-text hover:opacity-90 transition-opacity disabled:opacity-50 select-none shrink-0"
+          >
+            {saving ? '...' : t('settings.save')}
+          </button>
         )}
       </div>
 

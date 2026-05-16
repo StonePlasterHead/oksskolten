@@ -5,7 +5,7 @@ import { deeplTranslate } from '../providers/translate/deepl.js'
 import { TASK_DEFAULTS } from '../../shared/models.js'
 import { DEFAULT_LANGUAGE, languageName } from '../../shared/lang.js'
 
-export type AiBillingMode = 'anthropic' | 'gemini' | 'openai' | 'claude-code' | 'ollama' | 'vllm' | 'google-translate' | 'deepl'
+export type AiBillingMode = 'anthropic' | 'gemini' | 'openai' | 'claude-code' | 'ollama' | 'vllm' | 'custom-openai' | 'google-translate' | 'deepl'
 
 export interface AiTextResult {
   inputTokens: number
@@ -17,13 +17,16 @@ export interface AiTextResult {
 
 export function detectLanguage(fullText: string): string {
   const sample = fullText.slice(0, 1000)
-  const jaCount = (sample.match(/[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF]/g) || []).length
-  return jaCount / sample.length > 0.1 ? 'ja' : 'en'
+  const jaCount = (sample.match(/[\u3040-\u309F\u30A0-\u30FF]/g) || []).length
+  const zhCount = (sample.match(/[\u4E00-\u9FFF]/g) || []).length
+  if (jaCount / sample.length > 0.1) return 'ja'
+  if (zhCount / sample.length > 0.15) return 'zh'
+  return 'en'
 }
 
 
 function buildSummarizePrompt(fullText: string): string {
-  const lang = getSetting('general.language') || DEFAULT_LANGUAGE
+  const lang = getSetting('translate.target_lang') || getSetting('general.language') || DEFAULT_LANGUAGE
   return `Summarize the following article in ${languageName(lang)}. Follow the format strictly.
 
 ## Format

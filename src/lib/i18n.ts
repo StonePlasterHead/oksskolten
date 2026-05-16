@@ -329,6 +329,7 @@ const dict = {
   'settings.languageDesc': { ja: 'UIの表示言語', en: 'Display language for UI' },
   'settings.languageJa': { ja: '日本語', en: 'Japanese' },
   'settings.languageEn': { ja: '英語', en: 'English' },
+  'settings.languageZh': { ja: '中国語', en: 'Chinese' },
 
   // Translation target language
   'settings.translateTargetLang': { ja: '翻訳先言語', en: 'Translation language' },
@@ -716,6 +717,11 @@ const dict = {
   'vllm.noModels': { ja: 'vLLM に接続できません', en: 'Cannot connect to vLLM' },
   'vllm.apiKeySaved': { ja: 'vLLM API キーを保存しました', en: 'vLLM API key saved' },
   'vllm.apiKeyDeleted': { ja: 'vLLM API キーを削除しました', en: 'vLLM API key deleted' },
+  'provider.customOpenai': { ja: 'Custom OpenAI', en: 'Custom OpenAI' },
+  'customOpenai.baseUrl': { ja: 'API Base URL', en: 'API Base URL' },
+  'customOpenai.baseUrlDesc': { ja: 'OpenAI 互換 API のベース URL を設定', en: 'Set the OpenAI-compatible API base URL' },
+  'customOpenai.baseUrlPlaceholder': { ja: 'https://api.deepseek.com', en: 'https://api.deepseek.com' },
+  'customOpenai.baseUrlSaved': { ja: 'Base URL を保存しました', en: 'Base URL saved' },
   'googleTranslate.apiKeySaved': { ja: 'Google Translate API キーを保存しました', en: 'Google Translate API key saved' },
   'googleTranslate.apiKeyDeleted': { ja: 'Google Translate API キーを削除しました', en: 'Google Translate API key deleted' },
   'deepl.apiKeySaved': { ja: 'DeepL API キーを保存しました', en: 'DeepL API key saved' },
